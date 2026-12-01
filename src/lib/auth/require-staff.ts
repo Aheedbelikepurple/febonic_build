@@ -19,6 +19,18 @@ export async function requireStaff(request: NextRequest): Promise<
   { authorized: true; staff: StaffIdentity } |
   { authorized: false; response: NextResponse }
 > {
+  if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEMO_AUTH === 'true') {
+    return {
+      authorized: true,
+      staff: {
+        authUserId: 'local-demo-user',
+        staffId: 'local-demo-staff',
+        name: 'Local Demo Owner',
+        role: 'OWNER',
+      },
+    };
+  }
+
   const authorization = request.headers.get('authorization');
   const token = authorization?.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
   if (!token) {
