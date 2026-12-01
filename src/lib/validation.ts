@@ -130,4 +130,12 @@ export const agentRequestSchema = z.object({
   message: 'A message or confirmed action is required.',
 });
 
+export const siteAgentRequestSchema = z.object({
+  message: z.string().trim().min(1).max(10000),
+  history: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().max(10000),
+  }).strict()).max(20).optional(),
+}).strict();
+
 export type AuditInput = z.infer<typeof auditInputSchema>;

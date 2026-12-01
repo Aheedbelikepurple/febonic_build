@@ -114,6 +114,7 @@ export default function SiteAgentPage() {
     { id: 'welcome', role: 'assistant', text: 'Hi! I’m the Febonic assistant. How can I help you today?' },
   ]);
   const [chatInput, setChatInput] = useState('');
+  const [isThinking, setIsThinking] = useState(false);
   const [settings, setSettings] = useState({
     greeting: 'Hi! I’m the Febonic assistant. How can I help you today?',
     businessName: 'Febonic Living',
@@ -136,24 +137,33 @@ export default function SiteAgentPage() {
     setCapabilities((current) => current.map((capability) => capability.id === id ? { ...capability, enabled: !capability.enabled } : capability));
   }
 
-  function simulateChat(text: string) {
+  async function sendChat(text: string) {
     const visitorText = text.trim();
-    if (!visitorText) return;
-    const reply = visitorText === 'Shop furniture'
-      ? 'I can help you explore sofas, beds, dining furniture, storage and custom pieces. What room are you furnishing?'
-      : visitorText === 'Ask about a product'
-        ? 'Tell me the product name or the kind of furniture you are looking for. I’ll keep this preview grounded in approved catalogue information.'
-        : visitorText === 'Track an order'
-          ? 'I can help with order tracking after the order number and contact details are verified. This simulation will not display real order information.'
-          : visitorText === 'Contact the team'
-            ? 'I can collect your question and prepare it for the Febonic team. A team member would follow up after reviewing the enquiry.'
-            : 'Thanks for your message. In the live version, I’ll answer from approved Febonic information or offer a human handoff when needed.';
-    setChat((current) => [
-      ...current,
-      { id: crypto.randomUUID(), role: 'visitor', text: visitorText },
-      { id: crypto.randomUUID(), role: 'assistant', text: reply },
-    ]);
+    if (!visitorText || isThinking) return;
+    setChat((current) => [...current, { id: crypto.randomUUID(), role: 'visitor', text: visitorText }]);
     setChatInput('');
+    setIsThinking(true);
+    try {
+      const response = await fetch('/api/site-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: visitorText,
+          history: chat.slice(-10).map(({ role, text: content }) => ({ role: role === 'visitor' ? 'user' : 'assistant', content })),
+        }),
+      });
+      const result = await response.json() as { answer?: string; sources?: string[]; error?: string };
+      if (!response.ok) throw new Error(result.error || 'The Site Agent could not answer.');
+      setChat((current) => [...current, {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        text: `${result.answer || 'I could not find an answer.'}${result.sources?.length ? `\n\nSource: ${result.sources.join(', ')}` : ''}`,
+      }]);
+    } catch (error) {
+      setChat((current) => [...current, { id: crypto.randomUUID(), role: 'assistant', text: error instanceof Error ? error.message : 'The connected Site Agent is unavailable.' }]);
+    } finally {
+      setIsThinking(false);
+    }
   }
 
   function resetChat() {
@@ -185,7 +195,7 @@ export default function SiteAgentPage() {
           <p className="mt-1 max-w-2xl text-sm text-[#A69B8B]">Preview, configure and monitor the future customer-facing Febonic website agent.</p>
         </div>
         <div className="flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-          <span className="h-2 w-2 rounded-full bg-amber-400" /> Simulation Mode
+          <span className="h-2 w-2 rounded-full bg-emerald-500" /> Database connected · Simulation Mode for actions
         </div>
       </header>
 
@@ -200,29 +210,30 @@ export default function SiteAgentPage() {
 
       <section className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_350px]">
         <div className="overflow-hidden rounded-2xl border border-[#E8E5DF] bg-white shadow-sm">
-          <SectionHeader icon={<Globe2 size={17} />} eyebrow="Customer experience" title="Agent preview" action={<span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-800">Simulation only</span>} />
-          <div className="border-b border-[#E8E5DF] bg-[#FFFCF8] px-5 py-2.5 text-xs text-[#6B6256]"><Info size={13} className="mr-1.5 inline-block align-[-2px]" />Preview only — this is not connected to the live website.</div>
+          <SectionHeader icon={<Globe2 size={17} />} eyebrow="Customer experience" title="Agent preview" action={<span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-800">Database connected</span>} />
+          <div className="border-b border-[#E8E5DF] bg-[#FFFCF8] px-5 py-2.5 text-xs text-[#6B6256]"><Info size={13} className="mr-1.5 inline-block align-[-2px]" />Answers use current Febonic records. This preview does not send live messages or perform writes.</div>
           <div className="bg-[#FCFBF9] p-5 md:p-8">
             <div className="mx-auto max-w-[680px] overflow-hidden rounded-2xl border border-[#E8E5DF] bg-white shadow-sm">
               <div className="flex items-center gap-3 border-b border-[#E8E5DF] px-4 py-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#242321] text-white"><Bot size={16} /></div>
                 <div className="flex-1"><p className="text-sm font-semibold text-[#242321]">{settings.businessName}</p><p className="text-[10px] text-[#A69B8B]">Customer support assistant</p></div>
-                <span className="flex items-center gap-1 text-[10px] font-semibold text-amber-700"><span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> Simulation</span>
+                <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Connected</span>
               </div>
               <div className="max-h-[370px] min-h-[300px] space-y-4 overflow-y-auto bg-[#FCFBF9] p-4">
-                {chat.map((message) => <div key={message.id} className={`flex gap-2.5 ${message.role === 'visitor' ? 'justify-end' : ''}`}>
+                 {chat.map((message) => <div key={message.id} className={`flex gap-2.5 ${message.role === 'visitor' ? 'justify-end' : ''}`}>
                   {message.role === 'assistant' && <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E8E5DF] bg-white"><Bot size={13} className="text-[#6B6256]" /></div>}
                   <div className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs leading-5 ${message.role === 'visitor' ? 'rounded-br-md bg-[#242321] text-white' : 'rounded-bl-md border border-[#E8E5DF] bg-white text-[#242321]'}`}>{message.text}</div>
-                  {message.role === 'visitor' && <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#DED5C8]"><UserRound size={13} /></div>}
-                </div>)}
+                   {message.role === 'visitor' && <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#DED5C8]"><UserRound size={13} /></div>}
+                 </div>)}
+                 {isThinking && <div className="flex gap-2.5"><div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E8E5DF] bg-white"><Bot size={13} className="text-[#6B6256]" /></div><div className="rounded-2xl rounded-bl-md border border-[#E8E5DF] bg-white px-3.5 py-2.5 text-xs text-[#A69B8B]">Checking connected records…</div></div>}
               </div>
               <div className="border-t border-[#E8E5DF] p-3">
                 <div className="mb-2 grid grid-cols-2 gap-2">
-                  {suggestedActions.map((action) => <button key={action} type="button" onClick={() => simulateChat(action)} className="min-h-9 rounded-lg border border-[#DED5C8] px-2 text-left text-[10px] font-semibold text-[#242321] hover:bg-[#F7F5F0]">{action}</button>)}
+                  {suggestedActions.map((action) => <button key={action} type="button" onClick={() => void sendChat(action)} disabled={isThinking} className="min-h-9 rounded-lg border border-[#DED5C8] px-2 text-left text-[10px] font-semibold text-[#242321] hover:bg-[#F7F5F0] disabled:opacity-50">{action}</button>)}
                 </div>
                 <div className="flex items-center gap-2 rounded-lg border border-[#E8E5DF] bg-white p-1.5">
-                  <input value={chatInput} onChange={(event) => setChatInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') simulateChat(chatInput); }} aria-label="Simulation message" placeholder="Type a simulation message…" className="min-w-0 flex-1 bg-transparent px-2 text-xs outline-none placeholder:text-[#A69B8B]" />
-                  <button type="button" onClick={() => simulateChat(chatInput)} disabled={!chatInput.trim()} aria-label="Send simulation message" className="flex h-8 w-8 items-center justify-center rounded-md bg-[#242321] text-white disabled:opacity-30"><Send size={13} /></button>
+                  <input value={chatInput} onChange={(event) => setChatInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void sendChat(chatInput); }} aria-label="Site Agent message" placeholder="Ask about products in the connected catalogue…" className="min-w-0 flex-1 bg-transparent px-2 text-xs outline-none placeholder:text-[#A69B8B]" />
+                  <button type="button" onClick={() => void sendChat(chatInput)} disabled={!chatInput.trim() || isThinking} aria-label="Send message to Site Agent" className="flex h-8 w-8 items-center justify-center rounded-md bg-[#242321] text-white disabled:opacity-30"><Send size={13} /></button>
                 </div>
                 <button type="button" onClick={resetChat} className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#6B6256] hover:text-[#242321]"><RefreshCw size={11} /> Reset conversation</button>
               </div>
@@ -232,7 +243,7 @@ export default function SiteAgentPage() {
         <div className="space-y-4">
           <div className="rounded-2xl bg-[#242321] p-5 text-white">
             <div className="mb-4 flex items-center gap-2 text-[#DED5C8]"><ShieldCheck size={16} /><span className="text-[10px] font-semibold uppercase tracking-widest">Simulation guardrails</span></div>
-            <div className="space-y-3 text-xs leading-5 text-[#DED5C8]"><p className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-emerald-300" />No external messages are sent.</p><p className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-emerald-300" />No live customer records are queried.</p><p className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-emerald-300" />Every future write will require approval.</p></div>
+            <div className="space-y-3 text-xs leading-5 text-[#DED5C8]"><p className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-emerald-300" />No external messages are sent.</p><p className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-emerald-300" />Customer and order details stay verification-gated.</p><p className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-emerald-300" />Every future write will require approval.</p></div>
           </div>
           <div className="rounded-2xl border border-[#E8E5DF] bg-white p-5">
             <p className="mb-3 text-sm font-semibold text-[#242321]">Preview checklist</p>

@@ -399,3 +399,47 @@ export async function mutateEntity(entity: Entity, action: MutationAction, input
   if (auditResult.error) throw auditResult.error;
   return { id: recordId, row: created };
 }
+
+export async function answerSiteAgentQuestion(message: string) {
+  const client = getSupabase();
+  const normalized = message.toLowerCase();
+  const productTerms = normalized
+    .replace(/[^a-z0-9\s-]/g, ' ')
+    .split(/\s+/)
+    .filter((term) => term.length > 2 && !['what', 'which', 'tell', 'about', 'show', 'find', 'looking', 'for', 'the', 'and', 'with'].includes(term))
+    .slice(0, 4);
+  const searchTerm = productTerms.join(' ');
+
+  if (/(track|order|delivery|dispatch|where is)/.test(normalized)) {
+    return {
+      answer: 'I can help with an order after the order number and customer contact details are verified. I will not show order details from an unverified request.',
+      sources: ['Order verification policy'],
+      mode: 'database-connected',
+    };
+  }
+
+  let query = client.from('products').select('product_id, product_name, category, material, colour, base_price, custom_made').limit(6);
+  if (searchTerm) query = query.or(`product_name.ilike.%${safeSearch(searchTerm)}%,category.ilike.%${safeSearch(searchTerm)}%,material.ilike.%${safeSearch(searchTerm)}%`);
+  const { data, error } = await query;
+  if (error) throw error;
+  const products = (data ?? []) as DbRow[];
+
+  if (!products.length) {
+    return {
+      answer: 'I could not find a matching product in the connected Febonic catalogue. I can capture this as an enquiry for the team, but no enquiry will be created from this preview.',
+      sources: ['Supabase products catalogue'],
+      mode: 'database-connected',
+    };
+  }
+
+  const lines = products.map((product) => {
+    const details = [text(product.category), text(product.material), text(product.colour)].filter(Boolean).join(' · ');
+    const price = product.base_price === null || product.base_price === undefined ? '' : ` · ₹${number(product.base_price).toLocaleString('en-IN')}`;
+    return `- ${text(product.product_name)}${details ? ` (${details})` : ''}${price}`;
+  });
+  return {
+    answer: `Here are the closest matches from the connected Febonic catalogue:\n\n${lines.join('\n')}\n\nWould you like to ask about one of these pieces or speak with the Febonic team?`,
+    sources: ['Supabase products catalogue'],
+    mode: 'database-connected',
+  };
+}
