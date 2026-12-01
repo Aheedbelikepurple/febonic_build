@@ -121,6 +121,17 @@ export default function AgentsPage() {
         </div>
       </header>
 
+      <section className="flex flex-col gap-4 rounded-2xl border border-[#DED5C8] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A69B8B]">Agent deployment</span>
+          <h2 className="mt-1 text-lg font-bold tracking-tight text-[#242321]">Agent on site agent</h2>
+          <p className="mt-1 text-xs text-[#6B6256]">Customer support agent ready to be connected to the Febonic website.</p>
+        </div>
+        <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#F7F5F0] px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-[#6B6256]">
+          <span className="h-2 w-2 rounded-full bg-amber-400" /> Setup pending
+        </span>
+      </section>
+
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[290px_minmax(0,1fr)_290px]">
         <aside className="space-y-4">
           <div className="rounded-2xl border border-[#E8E5DF] bg-white p-5">
