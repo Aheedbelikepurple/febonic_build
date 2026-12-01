@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Febonic Design System */
+  --color-febonic-bg: #F7F5F0;
+  --color-febonic-primary: #242321;
+  --color-febonic-secondary: #A69B8B;
+  --color-febonic-accent: #DED5C8;
+  --color-febonic-card: #FFFFFF;
+  --color-febonic-border: #E8E5DF;
+}
+
+:root {
+  --background: #F7F5F0;
+  --foreground: #242321;
+  --card: #FFFFFF;
+  --card-foreground: #242321;
+  --popover: #FFFFFF;
+  --popover-foreground: #242321;
+  --primary: #242321;
+  --primary-foreground: #FFFFFF;
+  --secondary: #DED5C8;
+  --secondary-foreground: #242321;
+  --muted: #F7F5F0;
+  --muted-foreground: #A69B8B;
+  --accent: #DED5C8;
+  --accent-foreground: #242321;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: #E8E5DF;
+  --input: #E8E5DF;
+  --ring: #A69B8B;
+  --chart-1: #242321;
+  --chart-2: #A69B8B;
+  --chart-3: #DED5C8;
+  --chart-4: #6B6256;
+  --chart-5: #E8E5DF;
+  --radius: 0.625rem;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #242321;
+  --sidebar-primary: #242321;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F7F5F0;
+  --sidebar-accent-foreground: #242321;
+  --sidebar-border: #E8E5DF;
+  --sidebar-ring: #A69B8B;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #242321;
+    outline-offset: 3px;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    background-color: #F7F5F0;
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    min-width: 320px;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: #DED5C8;
+    color: #242321;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #F7F5F0;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #C9BFB1;
+    border: 3px solid #F7F5F0;
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #A69B8B;
+  }
+
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
